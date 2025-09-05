@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      Role     @default(STAFF)
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Staff assignments
+  assignedStudents StudentAssignment[]
+  salesReports     SalesReport[]
+
+  @@map("users")
+}
+
+model School {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  students Student[]
+  
+  @@map("schools")
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  name      String
+  school    School   @relation(fields: [schoolId], references: [id])
+  schoolId  String
+  formGrade FormGrade
+  
+  // Contact information
+  phone     String?
+  email     String?
+  
+  // Exam schedule
+  examStartDate DateTime?
+  examEndDate   DateTime?
+  examDataCollected Boolean @default(false)
+  
+  // Status tracking
+  contacted     Boolean @default(false)
+  contactedAt   DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  assignments   StudentAssignment[]
+  salesReports  SalesReport[]
+
+  @@map("students")
+}
+
+model StudentAssignment {
+  id        String   @id @default(cuid())
+  student   Student  @relation(fields: [studentId], references: [id])
+  studentId String
+  staff     User     @relation(fields: [staffId], references: [id])
+  staffId   String
+  assignedAt DateTime @default(now())
+  status    AssignmentStatus @default(ASSIGNED)
+  notes     String?
+
+  @@map("student_assignments")
+}
+
+model SalesReport {
+  id        String   @id @default(cuid())
+  student   Student  @relation(fields: [studentId], references: [id])
+  studentId String
+  staff     User     @relation(fields: [staffId], references: [id])
+  staffId   String
+  
+  // Sales report data (to be expanded based on your requirements)
+  currentSubjects String?
+  interestedSubjects String?
+  budget    Float?
+  priority  Priority @default(MEDIUM)
+  notes     String?
+  
+  completed Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sales_reports")
+}
+
+enum Role {
+  STAFF
+  MANAGER
+}
+
+enum FormGrade {
+  FORM4
+  FORM5
+  FORM6
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
